@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TKJ Mystery Quest</title>
+<style>
+:root{--pink:#ff9fc9;--deep:#b65b98;--purple:#b9a5ff;--ink:#493b61;--cream:#fff9fd;--mint:#b9f0dc}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial,sans-serif;color:var(--ink);background:linear-gradient(135deg,#fff0f7,#f1edff 55%,#eafaff);min-height:100vh}
+.wrap{max-width:900px;margin:auto;padding:22px}.panel{background:#ffffffd9;border:2px solid #fff;border-radius:26px;padding:24px;box-shadow:0 12px 35px #886ba51c}
+h1,h2,p{margin-top:0}h1{font-size:clamp(2rem,6vw,3.3rem);line-height:1.05;color:#a34d8d;margin-bottom:10px}.sub{color:#796b8d}
+button,input{font:inherit;border-radius:14px;border:0;padding:12px 16px}button{background:linear-gradient(120deg,#ff9fc9,#b9a5ff);color:#fff;font-weight:800;cursor:pointer;box-shadow:0 5px 0 #b987bd;transition:.15s}button:hover{transform:translateY(-2px)}button:disabled{opacity:.5;cursor:not-allowed}
+input{border:2px solid #ead8f0;background:#fff;width:100%;margin:7px 0 16px;color:var(--ink)}
+.center{text-align:center}.robot{font-size:3.3rem}.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}.level{padding:15px;border-radius:18px;background:#fff0f7;border:2px solid #f8d4e7}.level:nth-child(2){background:#f3efff;border-color:#ded4ff}.level:nth-child(3){background:#eafaf5;border-color:#c9eee1}
+.hidden{display:none!important}.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.pill{background:#f5edff;padding:8px 13px;border-radius:99px;font-weight:750}
+.progress{height:11px;background:#eee4f3;border-radius:20px;overflow:hidden;margin:14px 0}.bar{height:100%;width:0;background:linear-gradient(90deg,#ff9fc9,#a99aff);transition:width .3s}
+.timerline{display:flex;justify-content:space-between;align-items:center;font-weight:800}.clock{font-size:1.5rem;color:#a34d8d}.clock.urgent{color:#e34c75;animation:pulse .5s infinite alternate}@keyframes pulse{to{transform:scale(1.12)}}
+.art{height:220px;display:grid;place-items:center;background:linear-gradient(135deg,#fff0f7,#f1efff);border-radius:22px;margin:14px 0}.art svg{width:min(270px,85%);height:190px}
+.answers{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.answers button{background:#fff;color:var(--ink);border:2px solid #eadcf1;box-shadow:0 4px 0 #eadcf1}.answers button:hover{border-color:#d49bc7;background:#fff5fa}
+.feedback{padding:13px;border-radius:16px;background:#f5efff;margin:14px 0}.feedback.good{background:#e9fbf3}.feedback.bad{background:#fff0f3}
+.certificate{border:9px double #d69bc7;background:#fffafc;padding:30px;text-align:center;margin:18px auto;max-width:720px}.certname{font-size:2rem;color:#a34d8d;font-weight:900}.small{font-size:.9rem;color:#7e718b}.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+#confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9}.piece{position:absolute;top:-15px;width:9px;height:14px;animation:fall 2.5s linear forwards}@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:0}}
+@media(max-width:600px){.wrap{padding:12px}.panel{padding:17px}.levels{grid-template-columns:1fr}.answers{grid-template-columns:1fr}.art{height:190px}}
+@media print{body{background:white}.wrap{max-width:none;padding:0}.panel:not(#resultPanel){display:none!important}#resultPanel{box-shadow:none;border:0;padding:0}.certificate{margin:10px auto;break-inside:avoid}.actions,.no-print{display:none!important}}
+</style></head>
+<body><div id="confetti"></div><main class="wrap">
+<section id="home" class="panel center">
+<div class="robot">🤖✨</div><h1>TKJ MYSTERY QUEST</h1><p class="sub">Tebak gambar perangkat komputer & jaringan. Siap jadi jagoan TKJ?</p>
+<label for="player">Nama pemain</label><input id="player" maxlength="28" placeholder="Tulis nama kamu..." autocomplete="name">
+<div class="levels">
+<div class="level"><b>🌸 PEMULA</b><p class="small">Perangkat dasar</p></div>
+<div class="level"><b>💜 MENENGAH</b><p class="small">Komponen & jaringan</p></div>
+<div class="level"><b>⚡ MASTER TKJ</b><p class="small">Perangkat & konsep lanjutan</p></div>
+</div>
+<p class="small">9 tantangan · 20 detik per soal · Combo bonus +10</p>
+<button id="start">MULAI PETUALANGAN 🚀</button>
+<p class="small" style="margin-top:16px">🔊 Suara aktif otomatis setelah kamu menekan Mulai.</p>
+</section>
+
+<section id="game" class="panel hidden">
+<div class="top"><span class="pill" id="levelTag">🌸 PEMULA</span><span class="pill">❤️ <b id="lives">3</b></span><span class="pill">⭐ <b id="score">0</b></span></div>
+<div class="progress"><div class="bar" id="bar"></div></div>
+<div class="timerline"><span id="qCount">Soal 1/9</span><span class="clock" id="clock">20s</span></div>
+<div class="art" id="art"></div>
+<h2 class="center">Gambar apakah ini?</h2>
+<div class="answers" id="answers"></div>
+<div id="feedback" class="feedback hidden" aria-live="polite"></div>
+<div class="top" style="margin-top:15px"><span class="small">🔥 Combo: <b id="combo">0</b>/3</span><button id="soundToggle" type="button">🔊 Suara: ON</button></div>
+</section>
+
+<section id="resultPanel" class="panel hidden center">
+<div class="robot" id="resultEmoji">🏆</div><h1 id="resultTitle">Petualangan selesai!</h1><p id="resultText"></p>
+<div class="certificate" id="certificate">
+<div style="font-size:2.4rem">🏅</div><h2>SERTIFIKAT PENGHARGAAN</h2><p>Diberikan kepada</p><div class="certname" id="certName">Pemain</div>
+<p>Atas partisipasinya dalam menyelesaikan</p><h2>TKJ MYSTERY QUEST</h2>
+<p id="certScore"></p><p id="certDate"></p><p class="small">Terus belajar, berkarya, dan berinovasi di bidang Teknik Komputer dan Jaringan.</p>
+</div>
+<div class="actions no-print"><button onclick="window.print()">🖨️ CETAK SERTIFIKAT</button><button id="again">MAIN LAGI</button></div>
+</section>
+</main>
+<script>
+const questions=[
+{level:0,name:"Mouse",opts:["Mouse","Keyboard","Monitor","Speaker"],desc:"Mouse adalah perangkat input untuk menggerakkan pointer dan memilih objek di layar.",svg:"mouse"},
+{level:0,name:"Keyboard",opts:["Printer","Keyboard","Scanner","Router"],desc:"Keyboard digunakan untuk memasukkan huruf, angka, dan perintah ke komputer.",svg:"keyboard"},
+{level:0,name:"Monitor",opts:["CPU","Modem","Monitor","Flashdisk"],desc:"Monitor merupakan perangkat output yang menampilkan hasil proses komputer dalam bentuk visual.",svg:"monitor"},
+{level:1,name:"Router",opts:["Router","Webcam","Headset","Proyektor"],desc:"Router menghubungkan beberapa jaringan dan meneruskan paket data ke tujuan yang tepat.",svg:"router"},
+{level:1,name:"Kabel UTP",opts:["Kabel HDMI","Kabel UTP","Kabel power","Kabel VGA"],desc:"Kabel UTP sering digunakan pada jaringan LAN untuk menghubungkan komputer dengan switch atau perangkat jaringan.",svg:"utp"},
+{level:1,name:"Motherboard",opts:["RAM","SSD","Motherboard","Heatsink"],desc:"Motherboard adalah papan utama tempat komponen seperti prosesor, RAM, dan penyimpanan saling terhubung.",svg:"board"},
+{level:2,name:"Switch",opts:["Switch","Access point","Repeater","Modem"],desc:"Switch menghubungkan perangkat dalam satu jaringan LAN dan meneruskan data ke port tujuan berdasarkan alamat MAC.",svg:"switch"},
+{level:2,name:"Access Point",opts:["Firewall","Access Point","NIC","Server rack"],desc:"Access Point menyediakan koneksi jaringan nirkabel (Wi-Fi) bagi perangkat agar dapat terhubung ke jaringan.",svg:"ap"},
+{level:2,name:"RAM",opts:["Hard disk","Processor","RAM","Power supply"],desc:"RAM menyimpan data sementara yang sedang digunakan komputer agar dapat diakses dengan cepat oleh prosesor.",svg:"ram"}
+];
+const icons={
+mouse:`<svg viewBox="0 0 260 190"><path d="M130 22 C78 22 70 62 70 105v25c0 30 25 48 60 48s60-18 60-48v-25c0-43-8-83-60-83" fill="#ffc1dc" stroke="#8d6b9f" stroke-width="5"/><path d="M130 24v60M72 86h116" stroke="#8d6b9f" stroke-width="5"/><rect x="122" y="39" width="16" height="32" rx="8" fill="#fff"/></svg>`,
+keyboard:`<svg viewBox="0 0 260 190"><rect x="18" y="48" width="224" height="105" rx="15" fill="#cbbcff" stroke="#806d9b" stroke-width="5"/><g fill="#fff" stroke="#a18ebc" stroke-width="2"><path d="M34 64h25v18H34zM66 64h25v18H66zM98 64h25v18H98zM130 64h25v18h-25zM162 64h25v18h-25zM194 64h25v18h-25zM34 91h25v18H34zM66 91h25v18H66zM98 91h25v18H98zM130 91h25v18h-25zM162 91h25v18h-25zM194 91h25v18h-25zM55 118h150v18H55z"/></g></svg>`,
+monitor:`<svg viewBox="0 0 260 190"><rect x="28" y="20" width="204" height="126" rx="13" fill="#b9e9e5" stroke="#687c9a" stroke-width="5"/><rect x="42" y="34" width="176" height="98" rx="5" fill="#fff"/><path d="M130 146v20m-38 5h76" stroke="#687c9a" stroke-width="8" stroke-linecap="round"/><circle cx="130" cy="82" r="28" fill="#ffd1e5"/><path d="M110 86q20-32 40 0" fill="none" stroke="#a66d9a" stroke-width="5"/></svg>`,
+router:`<svg viewBox="0 0 260 190"><path d="M76 70L54 24M184 70l22-46" stroke="#806d9b" stroke-width="7" stroke-linecap="round"/><rect x="30" y="72" width="200" height="82" rx="18" fill="#cbbcff" stroke="#806d9b" stroke-width="5"/><g fill="#fff"><circle cx="72" cy="112" r="6"/><circle cx="98" cy="112" r="6"/><circle cx="124" cy="112" r="6"/><circle cx="150" cy="112" r="6"/></g><path d="M178 108h28" stroke="#806d9b" stroke-width="5" stroke-linecap="round"/></svg>`,
+utp:`<svg viewBox="0 0 260 190"><path d="M40 125 C60 35 180 30 210 92 S130 170 95 110" fill="none" stroke="#f3c86f" stroke-width="18" stroke-linecap="round"/><path d="M40 125l-10 17 18 8 10-18" fill="#fff" stroke="#806d9b" stroke-width="4"/><rect x="202" y="78" width="34" height="28" rx="4" fill="#b9e9e5" stroke="#806d9b" stroke-width="4"/><path d="M210 78v-10m7 10V68m7 10V68m7 10V68" stroke="#806d9b" stroke-width="3"/></svg>`,
+board:`<svg viewBox="0 0 260 190"><rect x="30" y="18" width="200" height="154" rx="12" fill="#b9e4ce" stroke="#628b79" stroke-width="5"/><rect x="92" y="50" width="76" height="72" rx="8" fill="#cbbcff" stroke="#806d9b" stroke-width="4"/><g fill="#fff" stroke="#628b79" stroke-width="3"><rect x="45" y="38" width="32" height="22"/><rect x="183" y="35" width="30" height="30"/><rect x="48" y="130" width="45" height="24"/><rect x="178" y="130" width="35" height="24"/></g><path d="M77 50h15m76 12h15M130 122v30" stroke="#628b79" stroke-width="4"/></svg>`,
+switch:`<svg viewBox="0 0 260 190"><rect x="20" y="55" width="220" height="88" rx="15" fill="#b9e9e5" stroke="#687c9a" stroke-width="5"/><g fill="#fff" stroke="#687c9a" stroke-width="3"><rect x="42" y="83" width="30" height="25" rx="3"/><rect x="82" y="83" width="30" height="25" rx="3"/><rect x="122" y="83" width="30" height="25" rx="3"/><rect x="162" y="83" width="30" height="25" rx="3"/></g><g fill="#8bcead"><circle cx="55" cy="122" r="4"/><circle cx="95" cy="122" r="4"/><circle cx="135" cy="122" r="4"/><circle cx="175" cy="122" r="4"/></g></svg>`,
+ap:`<svg viewBox="0 0 260 190"><path d="M130 42v25" stroke="#806d9b" stroke-width="7"/><circle cx="130" cy="100" r="43" fill="#ffc1dc" stroke="#806d9b" stroke-width="5"/><circle cx="130" cy="100" r="12" fill="#fff"/><path d="M75 68q-28 32 0 64m110-64q28 32 0 64M55 48q-50 52 0 104m150-104q50 52 0 104" fill="none" stroke="#a18ebc" stroke-width="5" stroke-linecap="round"/></svg>`,
+ram:`<svg viewBox="0 0 260 190"><rect x="25" y="65" width="210" height="60" rx="8" fill="#b9e4ce" stroke="#628b79" stroke-width="5"/><g fill="#cbbcff" stroke="#806d9b" stroke-width="3"><rect x="45" y="77" width="35" height="35"/><rect x="90" y="77" width="35" height="35"/><rect x="135" y="77" width="35" height="35"/><rect x="180" y="77" width="35" height="35"/></g><path d="M42 125v15m15-15v15m15-15v15m15-15v15m15-15v15m15-15v15m15-15v15m15-15v15m15-15v15m15-15v15m15-15v15" stroke="#d5a85c" stroke-width="4"/></svg>`
+};
+let order=[],idx=0,score=0,lives=3,combo=0,time=20,timer=null,locked=false,muted=false,audioCtx=null;
+const $=id=>document.getElementById(id);
+function sound(freq=550,duration=.12,type="sine",vol=.06){if(muted)return;try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.value=vol;o.connect(g);g.connect(audioCtx.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.stop(audioCtx.currentTime+duration)}catch(e){}}
+function melody(notes){notes.forEach((n,i)=>setTimeout(()=>sound(n,.16),i*140))}
+function wrongSound(){
+  if(muted)return;
+  sound(260,.22,"sawtooth",.07);
+  setTimeout(()=>sound(165,.32,"sawtooth",.065),180);
+}
+function show(id){["home","game","resultPanel"].forEach(x=>$(x).classList.toggle("hidden",x!==id))}
+function start(){if(!$("player").value.trim()){$("player").focus();$("player").placeholder="Isi nama dulu ya!";return}score=0;lives=3;combo=0;idx=0;order=[...questions];show("game");render()}
+function render(){locked=false;let q=order[idx];$("levelTag").textContent=["🌸 PEMULA","💜 MENENGAH","⚡ MASTER TKJ"][q.level];$("lives").textContent=lives;$("score").textContent=score;$("combo").textContent=combo;$("qCount").textContent=`Soal ${idx+1}/9`;$("bar").style.width=(idx/9*100)+"%";$("art").innerHTML=icons[q.svg];$("feedback").className="feedback hidden";$("answers").innerHTML="";[...q.opts].sort(()=>Math.random()-.5).forEach(opt=>{let b=document.createElement("button");b.textContent=opt;b.onclick=()=>answer(opt);$("answers").appendChild(b)});startTimer()}
+function startTimer(){clearInterval(timer);time=20;updateClock();timer=setInterval(()=>{time--;updateClock();if(time<=5&&time>0)sound(720,.07,"square",.025);if(time<=0){clearInterval(timer);answer(null,true)}},1000)}
+function updateClock(){$("clock").textContent=time+"s";$("clock").classList.toggle("urgent",time<=5)}
+function answer(choice,timeout=false){if(locked)return;locked=true;clearInterval(timer);let q=order[idx],correct=choice===q.name,fb=$("feedback");document.querySelectorAll("#answers button").forEach(b=>b.disabled=true);
+if(correct){score+=10;combo++;sound(660,.12);setTimeout(()=>sound(880,.16),110);fb.className="feedback good";fb.innerHTML=`<b>✨ Benar!</b> +10 poin<br>${q.desc}`;if(combo===3){score+=10;fb.innerHTML+=`<br><b>🔥 COMBO! Bonus +10 poin!</b>`;confetti();melody([660,780,980]) ;combo=0}}
+else{lives--;combo=0;wrongSound();fb.className="feedback bad";fb.innerHTML=`<b>${timeout?"⏰ Waktu habis!":"Belum tepat!"}</b> Jawaban: <b>${q.name}</b><br>${q.desc}`}
+$("score").textContent=score;$("lives").textContent=lives;$("combo").textContent=combo;fb.classList.remove("hidden");$("answers").querySelectorAll("button").forEach(b=>{if(b.textContent===q.name)b.style.borderColor="#73cba5"});
+setTimeout(()=>{idx++;if(lives<=0||idx>=order.length)finish();else render()},2300)}
+function confetti(){let box=$("confetti");for(let i=0;i<75;i++){let p=document.createElement("i");p.className="piece";p.style.left=Math.random()*100+"%";p.style.background=["#ff9fc9","#b9a5ff","#9be4ce","#ffd879"][i%4];p.style.animationDelay=Math.random()*.5+"s";box.appendChild(p);setTimeout(()=>p.remove(),3200)}}
+function finish(){clearInterval(timer);show("resultPanel");let win=score>=50; $("resultEmoji").textContent=win?"🏆":"💪";$("resultTitle").textContent=win?"Keren, Petualang TKJ!":"Tetap Semangat!";$("resultText").textContent=`${$("player").value}, kamu mendapatkan ${score} poin dan berhasil menjawab ${idx} soal.`;$("certName").textContent=$("player").value;$("certScore").textContent=`Skor akhir: ${score} poin`; $("certDate").textContent="Tanggal: "+new Date().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});$("bar").style.width="100%";melody(win?[523,659,784,1046]:[392,330,262])}
+$("start").onclick=()=>{sound(500,.1);start()};$("again").onclick=()=>{show("home")};$("soundToggle").onclick=()=>{muted=!muted;$("soundToggle").textContent=muted?"🔇 Suara: OFF":"🔊 Suara: ON";if(!muted)sound(600,.1)};
+</script></body></html>
